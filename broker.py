@@ -1,5 +1,5 @@
 """Private loopback-only last trade adapter. No credentials sent to the site."""
-import getpass,json,urllib.request,datetime,http.server,os
+import re,getpass,json,urllib.request,datetime,http.server,os
 from pathlib import Path
 os.chdir(Path(__file__).parent)
 host='127.0.0.1:8765'
@@ -23,7 +23,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
    try:b=json.dumps(quotes()).encode()
    except Exception:return self.send_error(503)
    self.send_response(200);self.send_header('Content-Type','application/json');self.send_header('Cache-Control','no-store');self.end_headers();self.wfile.write(b)
-  elif self.path.split('?')[0] in ('/','/index.html','/sw.js','/app.js','/style.css','/logo.svg','/app.webmanifest','/history.json','/portfolio.js','/facts.json'):super().do_GET()
+  elif re.fullmatch(r'/data/(?:manifest|live|20[0-9]{2})[.]json',self.path.split('?')[0]) or self.path.split('?')[0] in ('/','/index.html','/sw.js','/app.js','/style.css','/logo.svg','/app.webmanifest','/history.json','/portfolio.js','/facts.json'):super().do_GET()
   else:self.send_error(404)
 print('http://'+host+'/?broker')
 http.server.HTTPServer(('127.0.0.1',8765),Handler).serve_forever()

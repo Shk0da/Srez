@@ -110,10 +110,58 @@ function chart(){
  svg+=`<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="${palette[j]}"><title>${focus[j]} · ${years[i]} · ${fmt(v)}</title></circle>`}}));
  $('chart').innerHTML=`<div class="line"><select id="measure" onchange="metric=this.value;chart()">${Object.keys(label).filter(k=>k!=='price'&&k!=='ytd').map(k=>option(k,label[k],metric)).join('')}</select>${btn('⛶',"$('sheet').classList.toggle('wide')")}</div><div class="wrap">${[3,5,10].map(n=>btn(n+' г.','period='+n+';chart()',period===n)).join('')}${btn('Дивиденды',"metric='dps';chart()",metric==='dps')}</div><small>${metric==='dps'?'₽ на акцию · год отсечки · текущий год неполный':'Годовые значения · суммы в млрд ₽'}</small>${values.length?svg+'</svg>':'<p>Нет данных за период</p>'}<table><tr><th>Год</th>${focus.map((c,j)=>`<th><span style="color:${palette[j]}">●</span> ${c}</th>`).join('')}</tr>${years.map((yr,i)=>`<tr><td>${yr}</td>${lines.map(a=>`<td>${fmt(a[i])}</td>`).join('')}</tr>`).reverse().join('')}</table>`
 }
-const cache=async(data)=>{
- const dbi=await new Promise((resolve,reject)=>{let o=indexedDB.open('srez1',1);o.onupgradeneeded=()=>o.result.createObjectStore('snap');o.onerror=reject;o.onsuccess=()=>resolve(o.result)});
- return new Promise((resolve,reject)=>{const a=dbi.transaction('snap','readwrite').objectStore('snap'),r=data?a.put(data,1):a.get(1);r.onsuccess=()=>resolve(r.result);r.onerror=reject})
-};
+const localData=new URL('./data/',location.href).href;
+const origins=location.hostname==='shk0da.github.io'
+ ? ['https://raw.githubusercontent.com/Shk0da/Srez/main/data/',localData] : [localData];
+const memoryParts=new Map();
+const localStore=Promise.resolve().then(()=>caches.open('srez-data-v1')).catch(()=>null);
+async function readFile(url){
+ const r=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(12000)});
+ if(!r.ok)throw Error('HTTP '+r.status);
+ return r.text()
+}
+async function hashOf(raw){
+ return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw))),n=>n.toString(16).padStart(2,'0')).join('')
+}
+async function loadPart(name,hash,origin){
+ if(!/^(live|20\d\d)$/.test(name)||!/^[a-f0-9]{64}$/.test(hash))throw Error('Invalid manifest');
+ const path=name+'.json?v='+hash,key=localData+path;
+ if(memoryParts.has(key))return memoryParts.get(key);
+ const store=await localStore;
+ let raw=await store?.match(key).then(r=>r?.text()).catch(()=>null);
+ const missing=!raw||await hashOf(raw)!==hash;
+ if(missing){
+  if(!origin)throw Error('Incomplete cache');
+  raw=await readFile(origin+path);
+  if(await hashOf(raw)!==hash)throw Error('Version mismatch');
+ }
+ const value=JSON.parse(raw);
+ memoryParts.set(key,value);
+ if(store&&missing)await store.put(key,new Response(raw)).catch(()=>{});
+ return value
+}
+async function snapshot(origin){
+ const key=localData+'manifest.json',store=await localStore;
+ const raw=origin?await readFile(origin+'manifest.json'):await (await store?.match(key))?.text();
+ if(!raw)throw Error('No snapshot');
+ const {checked,parts}=JSON.parse(raw);
+ if(!checked||!parts?.live||!parts['2025']||db&&db.checked>checked)throw Error('Invalid snapshot');
+ const chunks=await Promise.all(Object.entries(parts).map(async ([name,hash])=>[name,await loadPart(name,hash,origin)]));
+ const {live,...years}=Object.fromEntries(chunks),items={},series={prices:{},scores:{},index:{}};
+ for(const [t,[name,sector,codes,ltm]] of Object.entries(live.items)){
+  items[t]=[name,sector,ltm?{LTM:ltm}:{},Object.fromEntries(codes.map(c=>[c,{}]))]
+ }
+ for(const [y,part] of Object.entries(years)){
+  for(const [t,row] of Object.entries(part.reports||{}))items[t][2][y]=row;
+  for(const [t,rows] of Object.entries(part.dividends||{}))
+   for(const [c,v] of Object.entries(rows))items[t][3][c][y]=v;
+  for(const [c,v] of Object.entries(part.prices||{}))(series.prices[c]??={})[y]=v;
+  if(part.scores)series.scores[y]=part.scores;
+  if(part.index)series.index[y]=part.index
+ }
+ if(store&&origin)await store.put(key,new Response(raw)).catch(()=>{});
+ archive=series;db={keys:live.keys,checked,items};
+}
 async function quotes(){
  if(!db||busy||document.hidden||s.year!=='LTM')return;
  busy=true;
@@ -136,18 +184,23 @@ function init(){
  $('sector').innerHTML=['Все отрасли',...new Set(Object.values(db.items).map(v=>v[1]))].map(v=>option(v,v,s.sector)).join('');
  render()
 }
+let syncing=false;
 async function refresh(){
+ if(syncing)return;
+ syncing=true;
  try{
- const data=await (await fetch(location.hostname==='shk0da.github.io'?'https://raw.githubusercontent.com/Shk0da/Srez/main/facts.json':'./facts.json',{cache:'no-store',signal:AbortSignal.timeout(9000)})).json();
- if(!data.items||!data.keys||!data.checked||db&&db.checked>data.checked)throw Error();db=data;source='данные на устройстве';cache(db).catch(()=>{});
- }catch{source='локальная копия';if(!db)try{db=await (await fetch('./facts.json')).json()}catch{}}
- if(!db){$('feed').textContent='Нет данных · повторите загрузку';return}
- init();quotes()
+  source='локальная копия';
+  for(const origin of origins){
+   try{await snapshot(origin);source='версии проверены';break}catch{}
+  }
+  if(!db){$('feed').textContent='Нет данных · повторите загрузку';return}
+  init();quotes()
+ }finally{syncing=false}
 }
 $('query').oninput=render;$('mode').onclick=()=>flip('cards');$('star').onclick=()=>flip('only');
 $('year').onchange=e=>{s.year=e.target.value;render();quotes()};$('sector').onchange=e=>{s.sector=e.target.value;render()};
 addEventListener('resize',render);document.addEventListener('visibilitychange',()=>{if(!document.hidden)quotes()});
-cache().then(v=>{if(v){db=v;source='кеш';init()}}).catch(()=>{}).finally(refresh);
+snapshot(null).then(()=>{source='кеш';init()}).catch(()=>{}).finally(refresh);
 setInterval(quotes,location.search.includes('broker')&&['localhost','127.0.0.1'].includes(location.hostname)?5000:60000);
 setInterval(()=>{if(!document.hidden)refresh()},1800000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});

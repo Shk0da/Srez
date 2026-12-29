@@ -63,3 +63,6 @@ if file.exists() and '--local' not in sys.argv:
   for code,years in div.items():out[t][3][code]={**years,**out[t][3].get(code,{})}
 assert len(out)>25
 file.write_text(json.dumps(dict(keys=keys,items=out,checked=date.today().isoformat()),ensure_ascii=False,separators=(',',':'),allow_nan=False))
+
+from pack import build
+build()

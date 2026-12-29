@@ -24,10 +24,7 @@ function portfolio(){
  plan.tickers=selected.length?[...selected]:items.map(x=>x.code);
  if(old.join()!==plan.tickers.join()||plan.basis!=='fixed')plan.weights={};
  plan.basis=plan.tickers.length?'fixed':'a';
- if(!archive){
- modal('Портфель','<p>Загружаем историю…</p>');
- fetch('./history.json').then(r=>r.json()).then(data=>{archive=data;if($('sheet').open)editor()}).catch(()=>{if($('sheet').open)modal('Нет архива','Проверьте сеть и повторите загрузку.')});return
- }
+ if(!archive){modal('Портфель','Дождитесь загрузки архива или обновите страницу.');return}
  editor()
 }
 function setMode(mode){plan.basis=mode;plan.weights={};editor()}
@@ -174,12 +171,17 @@ async function candles(t,y){
  const q=connection.transaction('prices').objectStore('prices').get(key);
  q.onsuccess=()=>resolve(q.result);q.onerror=reject
  });
- if(stored&&(y<new Date().getFullYear()&&stored.complete||Date.now()-stored.at<6*3600000))return {...stored,saved:true}
+ if(stored&&(y<new Date().getFullYear()&&stored.complete||Date.now()-stored.at<6*3600000)){connection.close();return {...stored,saved:true}}
  }catch{}
  try{
- const points=[];
- for(let start=0;start<370;){
- const resp=await fetch(`https://iss.moex.com/iss/engines/stock/markets/shares/boards/TQBR/securities/${encodeURIComponent(t)}/candles.json?interval=24&from=${y}-01-01&till=${y}-12-31&iss.meta=off&candles.columns=begin,close&start=${start}`,{signal:AbortSignal.timeout(10500)});
+ const points=stored?.points?.slice()||[];
+ // Today's provisional close may have changed. Completed sessions stay local.
+ const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Moscow'});
+ const previousSession=stored&&new Date(stored.at).toLocaleDateString('sv-SE',{timeZone:'Europe/Moscow'});
+ if(points.length&&[today,previousSession].includes(points.at(-1)[0]))points.pop();
+ const from=points.length?new Date(Date.parse(points.at(-1)[0])+86400000).toISOString().slice(0,10):y+'-01-01';
+ for(let start=0;start<370&&from<=y+"-12-31";){
+ const resp=await fetch(`https://iss.moex.com/iss/engines/stock/markets/shares/boards/TQBR/securities/${encodeURIComponent(t)}/candles.json?interval=24&from=${from}&till=${y}-12-31&iss.meta=off&candles.columns=begin,close&start=${start}`,{signal:AbortSignal.timeout(10500)});
  if(!resp.ok)throw Error();
  const {columns,data}= (await resp.json()).candles;
  if(!data.length)break;
