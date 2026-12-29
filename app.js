@@ -1,11 +1,11 @@
 'use strict';
 const $=id=>document.getElementById(id), ok=Number.isFinite, esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const fmt=x=>ok(x)?x.toLocaleString('ru-RU',{maximumFractionDigits:Math.abs(x)<0.1?5:2}):'н/д';
-const label={G:'Грэм ×',price:'Цена ₽',pe:'P/E',pb:'P/B',roe:'ROE %',yield:'Див. %',lev:'ND/EBITDA',ps:'P/S',ev:'EV/EBITDA',roa:'ROA %',margin:'Маржа %',de:'D/E',fy:'FCF Yield %',payout:'Payout %',roic:'ROIC≈ %',growth:'Рост выплат, лет',paid:'Выплаты, лет',profit:'Прибыль, лет',flow:'FCF > 0, лет',dps:'Див. ₽',revenue:'Выручка',net_income:'Прибыль',market_cap:'Капитализация',net_assets:'Капитал',assets:'Активы',debt:'Долг',net_debt:'Чистый долг',ebitda:'EBITDA',fcf:'FCF',capex:'CAPEX',net_intertest_margin:'NIM %',cost_of_risk_ratio:'Риск %',total_capital_adequacy_ratio:'Достаточность %',investment_portfolio:'Инвестпортфель',premiums_non_life:'Премии не-жизнь'};
+const label={G:'Грэм ×',price:'Цена ₽',pe:'P/E',pb:'P/B',roe:'ROE %',yield:'Див. %',lev:'ND/EBITDA',ps:'P/S',ev:'EV/EBITDA',roa:'ROA %',margin:'Маржа %',de:'D/E',fy:'FCF Yield %',payout:'Payout %',roic:'ROIC≈ %',growth:'Рост выплат, лет',paid:'Выплаты, лет',profit:'Прибыль, лет',flow:'FCF > 0, лет',ytd:'Див. YTD ₽',dps:'Див. ₽',revenue:'Выручка',net_income:'Прибыль',market_cap:'Капитализация',net_assets:'Капитал',assets:'Активы',debt:'Долг',net_debt:'Чистый долг',ebitda:'EBITDA',fcf:'FCF',capex:'CAPEX',net_intertest_margin:'NIM %',cost_of_risk_ratio:'Риск %',total_capital_adequacy_ratio:'Достаточность %',investment_portfolio:'Инвестпортфель',premiums_non_life:'Премии не-жизнь'};
 for(let n of [3,5,10])for(let k of ['revenue','net_income'])label[k+n]=label[k]+' CAGR '+n+' г. %';
 const presets=[
  ['Все',{}],['Недооценённые',{pe:[0,8,'>'],pb:[0,1.5,'>'],roe:[12]}],['Дешевле капитала',{pb:[0,1,'><']}],['Дивидендные аристократы',{growth:[5]}],['Качественный бизнес',{roe:[20],profit:[5]}],['Низкий долг',{lev:[null,1,'<']}],['Растущие',{revenue3:[15],net_income3:[15]}],['Денежные генераторы',{fy:[10],flow:[3]}],['Стабильные дивиденды',{paid:[10]}]];
-let db,items=[],selected=[],quote={},status='Цены из сводки · дата цен неизвестна',busy=false,focus=[],metric='roe',period=5,source='',draft={},back=null;
+let db,items=[],selected=[],quote={},status='Проверяем доступность котировок…',busy=false,focus=[],metric='roe',period=5,source='',draft={},back=null;
 let s={year:'LTM',rules:{},name:'Все',saved:[],fav:[],sector:'Все отрасли',only:false,sort:'G',dir:-1,cols:['G','pe','pb','roe','price','lev','yield'],cards:false,dark:matchMedia('(prefers-color-scheme:dark)').matches};
 try{Object.assign(s,JSON.parse(localStorage.srez||'{}'))}catch{}
 const save=()=>{try{localStorage.srez=JSON.stringify(s)}catch{}};
@@ -30,7 +30,7 @@ function calc(code,y=s.year){
  const avg=(k)=>prev[k]>0&&r[k]>0?(r[k]+prev[k])/2:NaN;
  for(const k of ['revenue','net_income'])for(const i of [3,5,10]){
  const last=facts(t,end)[k],first=facts(t,end-i)[k];r[k+i]=first>0&&last>0?100*((last/first)**(1/i)-1):NaN}
- return {...r,t,code,name:name+(t!==code?' ап':''),sector,price:q?.p,time:q?.time,fresh,pe,pb,G:Math.sqrt(22.5/(pe*pb)),ps:div(m,v),lev:div(z,eb),ev:div(m+z,eb),roe:e>0?(live?r.roe:100*div(n,avg('net_assets'))):NaN,roa:live?r.roa:100*div(n,avg('assets')),margin:100*div(n,v),de:div(r.debt,e),fy:100*div(r.fcf,m),payout:100*div(r.dividend_payout,n),yield:100*div(r.dividend_payout,m),roic:100*div(r.operating_income*(end>=2025?.75:.8),e+z),dps:d[end],growth:streak(i=>d[i]>d[i-1]&&d[i-1]>0),paid:streak(i=>d[i]>0),profit:streak(i=>facts(t,i).net_income>0),flow:streak(i=>facts(t,i).fcf>0)}
+ return {...r,t,code,name:name+(t!==code?' ап':''),sector,price:q?.p,time:q?.time,fresh,pe,pb,G:Math.sqrt(22.5/(pe*pb)),ps:div(m,v),lev:div(z,eb),ev:div(m+z,eb),roe:e>0?(live?r.roe:100*div(n,avg('net_assets'))):NaN,roa:live?r.roa:100*div(n,avg('assets')),margin:100*div(n,v),de:div(r.debt,e),fy:100*div(r.fcf,m),payout:100*div(r.dividend_payout,n),yield:100*div(r.dividend_payout,m),roic:100*div(r.operating_income*(end>=2025?.75:.8),e+z),ytd:live?d[new Date().getFullYear()]:NaN,dps:d[end],growth:streak(i=>d[i]>d[i-1]&&d[i-1]>0),paid:streak(i=>d[i]>0),profit:streak(i=>facts(t,i).net_income>0),flow:streak(i=>facts(t,i).fcf>0)}
 }
 function matches(r,o){return Object.entries(o).every(([k,[a,b,c='']])=>ok(r[k])&&(a==null||(c.includes('>')?r[k]>a:r[k]>=a))&&(b==null||(c.includes('<')?r[k]<b:r[k]<=b)))}
 const btn=(txt,fn,on='')=>`<button class="${on?'on':''}" onclick="${fn}">${txt}</button>`;
@@ -84,12 +84,12 @@ function applyRules(store){
  if(store){if(strategies().some(([v])=>v===n))return alert('Имя уже занято');s.saved.push([n,rules])}
  s.name=n;s.rules=rules;closeSheet();render()
 }
-function about(){modal('Как читать Срез',`<h3>Грэм × · относительная оценка</h3><p>√(22,5 / (P/E × P/B)). Это отношение <a href="https://www.tradingview.com/support/solutions/43000597084-what-is-graham-s-number/">числа Грэма</a> к цене при одинаковой базе акций. Выше 1 — дешевле ориентира. Чем выше коэффициент, тем выше место. При убытке или неположительном капитале оценки нет.</p><p>Расчёт на уровне компании по всей капитализации. Для разных классов результат общий. Модель не учитывает риски, рост и качество прибыли. Сравнивайте внутри отрасли.</p><h3>Данные и периоды</h3><p>Бесплатный <a href="https://www.moex.com/a2193">MOEX ISS</a> с задержкой, опрос раз в минуту при открытой вкладке. Последняя сделка может быть старой. Если цены всех классов недоступны, остаётся капитализация из сводки с неизвестной датой. У Транснефти используется сводка. Оценки по разным датам не полностью сопоставимы.</p><p>МСФО и LTM — сводки Smart-Lab. Проверка трижды в день при работающем GitHub Actions. При наличии берём нескорректированную прибыль. ROE и ROA за год — прибыль / средняя база за два года, для LTM — значения источника. ROIC≈ — операционная прибыль после условного налога 25% с 2025 года (ранее 20%) / (капитал + чистый долг). EV≈ — капитализация плюс чистый долг. ND — чистый долг.</p><p>Див. % — совокупные дивиденды из сводки / капитализация. Payout — выплаты / прибыль. Ряды на акцию и серии по классу — по году отсечки до налога, без самостоятельной проверки дроблений. Для LTM серии и CAGR заканчиваются последним завершённым годом. Рост выплат требует последовательных увеличений, данные могут быть неполными. Пропуски не равны нулю.</p><p>Добавьте страницу на главный экран через меню браузера. Настройки и копия данных хранятся на устройстве.</p>`)}
+function about(){modal('Как читать Срез',`<h3>Грэм × · относительная оценка</h3><p>√(22,5 / (P/E × P/B)). Это отношение <a href="https://www.tradingview.com/support/solutions/43000597084-what-is-graham-s-number/">числа Грэма</a> к цене при одинаковой базе акций. Выше 1 — дешевле ориентира. Чем выше коэффициент, тем выше место. При убытке или неположительном капитале оценки нет.</p><p>Расчёт на уровне компании по всей капитализации. Для разных классов результат общий. Модель не учитывает риски, рост и качество прибыли. Сравнивайте внутри отрасли.</p><h3>Данные и периоды</h3><p>Бесплатный <a href="https://www.moex.com/a2193">MOEX ISS</a> с задержкой, опрос раз в минуту при открытой вкладке. Последняя сделка может быть старой. Если цены всех классов недоступны, остаётся капитализация из сводки с неизвестной датой. У Транснефти используется сводка. Оценки по разным датам не полностью сопоставимы.</p><p>МСФО и LTM — сводки Smart-Lab. Проверка трижды в день при работающем GitHub Actions. При наличии берём нескорректированную прибыль. ROE и ROA за год — прибыль / средняя база за два года, для LTM — значения источника. ROIC≈ — операционная прибыль после условного налога 25% с 2025 года (ранее 20%) / (капитал + чистый долг). EV≈ — капитализация плюс чистый долг. ND — чистый долг.</p><p>Див. % — совокупные дивиденды из сводки / капитализация. Payout — выплаты / прибыль. Ряды на акцию и серии по классу — по году отсечки до налога, без самостоятельной проверки дроблений. YTD — сумма по отсечкам текущего года, включая уже указанные в источнике. Для LTM серии и CAGR заканчиваются последним завершённым годом. Рост выплат требует последовательных увеличений, данные могут быть неполными. Пропуски не равны нулю.</p><p>Добавьте страницу на главный экран через меню браузера. Настройки и копия данных хранятся на устройстве.</p>`)}
 function detail(c){
  const r=calc(c);focus=[c];metric='roe';period=5;
  modal(esc(r.name),`<div class="line"><b>${c} · ${r.sector}</b>${btn(s.fav.includes(c)?'★ Убрать':'☆ В избранное',`star('${c}')`)}</div>
  <div class="warn">Отчёт · ${esc(r.date||'нет данных')} · ${s.year}<br>${s.year==='LTM'?(r.fresh?'Капитализация по последним сделкам':'Капитализация из сводки, дата не указана'):'Капитализация за год'}<br>${r.time?'Биржа · '+esc(r.time):''}</div>
- <h3>Грэм ×　${fmt(r.G)}</h3><p>${ok(r.G)?'√(22,5 / ('+fmt(r.pe)+' × '+fmt(r.pb)+')) · место '+(1+new Set(items.filter(a=>a.G>r.G).map(a=>a.t)).size)+' в выборке':'Нужны положительные прибыль, капитал и капитализация.'}</p>
+ <p id="quoteLine">${r.time?'Цена '+fmt(r.price)+' ₽ · '+esc(r.time):''}</p><h3>Грэм ×　${fmt(r.G)}</h3><p>${ok(r.G)?'√(22,5 / ('+fmt(r.pe)+' × '+fmt(r.pb)+')) · место '+(1+new Set(items.filter(a=>a.G>r.G).map(a=>a.t)).size)+' в выборке':'Нужны положительные прибыль, капитал и капитализация.'}</p>
  <div id="chart"></div><details><summary>Условия отбора</summary>${explain(r)}</details><h3>Показатели · суммы в млрд ₽</h3>${Object.keys(label).filter(k=>ok(r[k])).map(k=>`<div class="pair"><span>${label[k]}</span><b>${fmt(r[k])}</b></div>`).join('')}<p><a target="_blank" rel="noopener" href="https://smart-lab.ru/q/${r.t}/f/y/msfo/">Сводка и отчёты ↗</a>　<a href="https://smart-lab.ru/q/${r.t}/dividend/" target="_blank" rel="noopener">Дивиденды ↗</a></p>`);
  chart()
 }
@@ -98,7 +98,7 @@ function compare(){
  focus=[...selected];metric='roe';period=5;modal('Сравнение','<div id="chart"></div>'+btn('Снять отметки','selected=[];closeSheet();render()'));chart()
 }
 function chart(){
- const palette=['#109c82','#906be2','#d7882b','#408be4'],end=s.year==='LTM'?new Date().getFullYear()-1:+s.year,years=Array.from({length:period},(_,i)=>end-period+1+i);
+ const palette=['#109c82','#906be2','#d7882b','#408be4'],end=s.year==='LTM'?(metric==='dps'?new Date().getFullYear():Math.min(new Date().getFullYear()-1,Math.max(...Object.values(db.items).flatMap(v=>Object.keys(v[2]).filter(k=>k!=='LTM').map(Number))))):+s.year,years=Array.from({length:period},(_,i)=>end-period+1+i);
  let lines=focus.map(c=>years.map(y=>calc(c,y)[metric])),values=lines.flat().filter(ok);
  let lo=Math.min(0,...values),hi=Math.max(0,...values);if(lo===hi)hi++;
  let x=i=>58+284*i/(period-1),y=v=>156-136*(v-lo)/(hi-lo);
@@ -108,7 +108,7 @@ function chart(){
  lines.forEach((a,j)=>a.forEach((v,i)=>{if(ok(v)){
  if(ok(a[i-1]))svg+=`<path stroke="${palette[j]}" stroke-width="2.5" d="M${x(i-1)} ${y(a[i-1])}L${x(i)} ${y(v)}"/>`;
  svg+=`<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="${palette[j]}"><title>${focus[j]} · ${years[i]} · ${fmt(v)}</title></circle>`}}));
- $('chart').innerHTML=`<div class="line"><select id="measure" onchange="metric=this.value;chart()">${Object.keys(label).filter(k=>k!=='price').map(k=>option(k,label[k],metric)).join('')}</select>${btn('⛶',"$('sheet').classList.toggle('wide')")}</div><div class="wrap">${[3,5,10].map(n=>btn(n+' г.','period='+n+';chart()',period===n)).join('')}${btn('Дивиденды',"metric='dps';chart()",metric==='dps')}</div><small>${metric==='dps'?'₽ на акцию · год отсечки':'Годовые значения · суммы в млрд ₽'}</small>${values.length?svg+'</svg>':'<p>Нет данных за период</p>'}<table><tr><th>Год</th>${focus.map((c,j)=>`<th><span style="color:${palette[j]}">●</span> ${c}</th>`).join('')}</tr>${years.map((yr,i)=>`<tr><td>${yr}</td>${lines.map(a=>`<td>${fmt(a[i])}</td>`).join('')}</tr>`).reverse().join('')}</table>`
+ $('chart').innerHTML=`<div class="line"><select id="measure" onchange="metric=this.value;chart()">${Object.keys(label).filter(k=>k!=='price'&&k!=='ytd').map(k=>option(k,label[k],metric)).join('')}</select>${btn('⛶',"$('sheet').classList.toggle('wide')")}</div><div class="wrap">${[3,5,10].map(n=>btn(n+' г.','period='+n+';chart()',period===n)).join('')}${btn('Дивиденды',"metric='dps';chart()",metric==='dps')}</div><small>${metric==='dps'?'₽ на акцию · год отсечки · текущий год неполный':'Годовые значения · суммы в млрд ₽'}</small>${values.length?svg+'</svg>':'<p>Нет данных за период</p>'}<table><tr><th>Год</th>${focus.map((c,j)=>`<th><span style="color:${palette[j]}">●</span> ${c}</th>`).join('')}</tr>${years.map((yr,i)=>`<tr><td>${yr}</td>${lines.map(a=>`<td>${fmt(a[i])}</td>`).join('')}</tr>`).reverse().join('')}</table>`
 }
 const cache=async(data)=>{
  const dbi=await new Promise((resolve,reject)=>{let o=indexedDB.open('srez1',1);o.onupgradeneeded=()=>o.result.createObjectStore('snap');o.onerror=reject;o.onsuccess=()=>resolve(o.result)});
@@ -128,7 +128,7 @@ async function quotes(){
  if(!Object.keys(next).length)throw Error();
  quote=next;status=(url==='./quotes'?'Т-Инвестиции':'MOEX · с задержкой')+' · '+Object.keys(next).length+' бумаг · опрос '+new Date().toLocaleTimeString('ru');
  }catch{quote={};status='Котировки недоступны · оценка по сводке'}
- finally{busy=false;render()}
+ finally{busy=false;render();if($('sheet').open&&$('quoteLine')&&s.year==='LTM'){const now=calc(focus[0]);$('quoteLine').textContent=now.time?'Последняя цена '+fmt(now.price)+' ₽ · '+now.time+' · Грэм × '+fmt(now.G)+' (остальные данные на момент открытия)':'Нет текущей котировки'}}
 }
 function init(){
  const years=[...new Set(Object.values(db.items).flatMap(v=>Object.keys(v[2])))].sort().reverse();
@@ -139,7 +139,7 @@ function init(){
 async function refresh(){
  try{
  const data=await (await fetch(location.hostname==='shk0da.github.io'?'https://raw.githubusercontent.com/Shk0da/Srez/main/facts.json':'./facts.json',{cache:'no-store',signal:AbortSignal.timeout(9000)})).json();
- if(!data.items||!data.keys||!data.checked)throw Error();db=data;source='данные на устройстве';cache(db).catch(()=>{});
+ if(!data.items||!data.keys||!data.checked||db&&db.checked>data.checked)throw Error();db=data;source='данные на устройстве';cache(db).catch(()=>{});
  }catch{source='локальная копия';if(!db)try{db=await (await fetch('./facts.json')).json()}catch{}}
  if(!db){$('feed').textContent='Нет данных · повторите загрузку';return}
  init();quotes()

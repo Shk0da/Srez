@@ -40,7 +40,7 @@ def run(t,g):
    a=cells(row)
    if len(a)<5 or a[0] not in (t,t+'P') or not re.fullmatch(r'\d\d\.\d\d\.20\d\d',a[2]) or '₽' not in a[4]:continue
    y=a[2][-4:]
-   if int(y)>date.today().year-1 or int(y)<2011 or val(a[4]) is None:continue
+   if int(y)>date.today().year or int(y)<2011 or val(a[4]) is None:continue
    z=div.setdefault(a[0],{})
    z[y]=round(z.get(y,0)+val(a[4]),6)
  except Exception as e:print(t,'dividends',e)
