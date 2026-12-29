@@ -36,7 +36,7 @@ function matches(r,o){return Object.entries(o).every(([k,[a,b,c='']])=>ok(r[k])&
 const btn=(txt,fn,on='')=>`<button class="${on?'on':''}" onclick="${fn}">${txt}</button>`;
 const option=(k,v,x)=>`<option value="${k}" ${k==x?'selected':''}>${v}</option>`;
 const strategies=()=>[...presets,...s.saved];
-function choose(i){[s.name,s.rules]=strategies()[i];s.only=false;s.sector='Все отрасли';$('query').value='';$('sector').value=s.sector;closeSheet();render()}
+function choose(i){[s.name,s.rules]=strategies()[i];closeSheet();render()}
 function flip(k){s[k]=!s[k];render()}
 function order(k){s.dir=s.sort===k?-s.dir:['pe','pb','lev'].includes(k)?1:-1;s.sort=k;closeSheet();render()}
 function pick(c){if(selected.includes(c))selected=selected.filter(v=>v!==c);else selected.push(c);render()}
@@ -51,17 +51,16 @@ function render(){
  document.documentElement.style.setProperty('--cols',cols.length);
  $('feed').textContent=live?status:'Годовая МСФО · '+s.year;
  $('fresh').textContent=(live?'Последние 12 мес. · ':'Капитализация за выбранный год · ')+'Сводка '+db.checked+' · '+source+(Date.now()-Date.parse(db.checked)>7*864e5?' · устарела':'');
- $('chips').innerHTML=strategies().map(([n],i)=>btn(esc(n),'choose('+i+')',n===s.name)).join('');
- $('count').textContent=items.length+' из '+list.length+' бумаг · '+list.filter(r=>Object.keys(s.rules).some(k=>!ok(r[k]))).length+' без данных фильтра';
+ $('count').textContent=items.length+' из '+list.length+' бумаг'+(Object.keys(s.rules).length?' · '+s.name:'');
  $('mode').textContent=s.cards?'☷ Таблица':'▦ Карточки';$('star').textContent=s.only?'★':'☆';$('sort').textContent=label[s.sort]+(s.dir>0?' ↑':' ↓');
- $('filter').textContent='Фильтры · '+Object.keys(s.rules).length;$('compare').textContent='Сравнить · '+selected.length;
+ $('compare').textContent='Сравнить · '+selected.length;
  $('rows').className=s.cards?'cards':'';
  selectionBar();
  const header='<div class="row head"><span></span><span>Акция</span>'+cols.map(k=>btn(label[k]+(s.sort===k?(s.dir>0?' ↑':' ↓'):''),`order('${k}')`)).join('')+'</div>';
  $('rows').innerHTML=(items.length?(s.cards?'':header)+items.map(r=>{
  const c=r.code,sel=`<label class="check"><input type="checkbox" aria-label="Выбрать ${c}" onchange="pick('${c}')" ${selected.includes(c)?'checked':''}></label>`,fn=`detail('${c}')`,title=`<button class="name" onclick="${fn}">${s.fav.includes(c)?'★ ':''}${c}<small>${esc(r.name)}</small></button>`;
  if(s.cards)return `<article><div class="line">${sel}${title}${btn(s.fav.includes(c)?'★':'☆',`star('${c}')`)}</div><div class="stat">${s.cols.map(k=>`<div><small>${label[k]}</small><b>${fmt(r[k])}</b></div>`).join('')}</div><details><summary>Почему в выборке?</summary>${explain(r)}</details></article>`;
- return `<div class="row">${sel}${title}${cols.map(k=>btn(k==='G'&&ok(r.G)?`<span class="score">${fmt(r.G)}</span>`:fmt(r[k]),fn)).join('')}</div>`}).join(''):'<article>Нет совпадений. Проверьте период и условия. Пропуски не считаются нулями.<br>'+btn('Сбросить','choose(0)')+'</article>');
+ return `<div class="row">${sel}${title}${cols.map(k=>btn(k==='G'&&ok(r.G)?`<span class="score">${fmt(r.G)}</span>`:fmt(r[k]),fn)).join('')}</div>`}).join(''):'<article>Нет совпадений. Проверьте период и условия. Пропуски не считаются нулями.<br>'+btn('Сбросить всё',"s.only=false;s.sector='Все отрасли';$('sector').value=s.sector;$('query').value='';choose(0)")+'</article>');
 }
 function explain(r){return Object.entries(s.rules).map(([k,[a,b,c='']])=>`<p>${label[k]} · ${fmt(r[k])} ✓ <br><small>${a==null?'':(c.includes('>')?'&gt; ':'≥ ')+fmt(a)} ${b==null?'':(c.includes('<')?'&lt; ':'≤ ')+fmt(b)}</small></p>`).join('')||'Без числовых ограничений'}
 function modal(title,body){let el=$('sheet');el.innerHTML=`<div class="line top"><h2>${title}</h2>${btn('✕','closeSheet()')}</div>`+body;if(!el.open){history.pushState({sheet:true},'');el.showModal()}el.scrollTop=0}
@@ -69,12 +68,12 @@ function closeSheet(){if($('sheet').open){$('sheet').close();$('sheet').classLis
 onpopstate=()=>{$('sheet').close();$('sheet').classList.remove('wide')};
 $('sheet').oncancel=e=>{e.preventDefault();closeSheet()};
 function sorter(){modal('Сортировка','<div class="wrap">'+Object.keys(label).map(k=>btn(label[k],`order('${k}')`,s.sort===k)).join('')+'</div>')}
-function columns(){modal('Столбцы','<p>Выберите до восьми. На телефоне видны первые три в порядке выбора.</p><div id="order"></div>'+Object.keys(label).map(k=>`<label><input type="checkbox" value="${k}" ${s.cols.includes(k)?'checked':''} onchange="changeCol(this)">${label[k]}</label>`).join('')+'<div class="bottom">'+btn('Готово','closeSheet()')+'</div>');showCols()}
+function columns(){modal('Настройки','<label class="pair"><span>Стратегия</span><select style="max-width:65%" onchange="if(this.value===&quot;custom&quot;)filters();else choose(+this.value)">'+strategies().map(([n],i)=>option(i,esc(n),s.name===n?i:-1)).join('')+'<option value="custom" '+(s.name==='Мои условия'?'selected':'')+'>Мои условия</option></select></label><a href="#rules" onclick="filters();return false">Условия отбора</a><h3>Столбцы</h3><p>Выберите до восьми. На телефоне видны первые три в порядке выбора.</p><div id="order"></div>'+Object.keys(label).map(k=>`<label><input type="checkbox" value="${k}" ${s.cols.includes(k)?'checked':''} onchange="changeCol(this)">${label[k]}</label>`).join('')+'<div class="bottom">'+btn('Готово','closeSheet()')+'</div>');showCols()}
 function showCols(){$('order').textContent=s.cols.map(k=>label[k]).join(' · ')}
 function changeCol(el){if(el.checked&&s.cols.length>=8||!el.checked&&s.cols.length===1){el.checked=!el.checked;return alert('От 1 до 8 столбцов')}s.cols=el.checked?[...s.cols,el.value]:s.cols.filter(k=>k!==el.value);showCols();render()}
 function filters(){
  const keys=[...new Set([...Object.keys(s.rules),...Object.keys(label)])];
- modal('Фильтры','<div class="wrap">'+strategies().map(([n],i)=>btn(esc(n),'choose('+i+')',s.name===n)).join('')+'</div><small>Суммы в млрд ₽. Строгие границы отмечены в поле. Для денежных показателей допустимы отрицательные числа.</small>'+keys.map(k=>{
+ modal('Условия отбора','<small>Суммы в млрд ₽. Строгие границы отмечены в поле. Для денежных показателей допустимы отрицательные числа.</small>'+keys.map(k=>{
  let [a,b,c='']=s.rules[k]||[];
  return `<div class="pair"><span>${label[k]} ${c?'<br><small>'+esc(c)+'</small>':''}</span><input aria-label="Минимум ${label[k]}" placeholder="от" type="number" step="any" id="a${k}" value="${a??''}"><input aria-label="Максимум ${label[k]}" placeholder="до" type="number" step="any" id="b${k}" value="${b??''}"></div>`}).join('')+'<div class="bottom line">'+btn('Сброс','choose(0)')+btn('Сохранить','applyRules(true)')+'<button class="primary" onclick="applyRules(false)">Применить</button></div>')
 }
