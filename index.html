@@ -5,7 +5,7 @@
 <div class="line"><input id="query" type="search" placeholder="Компания или тикер" aria-label="Поиск"><button id="star" aria-label="Избранное">☆</button><button onclick="columns()">Столбцы</button></div>
 <div id="chips"></div><div class="line"><select id="sector" aria-label="Сектор"></select><button id="mode"></button></div>
 <div class="line"><small id="count"></small><button onclick="sorter()" id="sort"></button></div>
-<div id="rows">Загружаем данные…</div>
+<div class="line" id="selection"></div><div id="rows">Загружаем данные…</div>
 <p class="muted">Источник финансовых данных — <a href="https://smart-lab.ru/q/">Smart-Lab</a>. Значения округлены. Не является инвестиционной рекомендацией.</p></main>
-<footer><div class="line"><button onclick="filters()" id="filter">Фильтры</button><button onclick="compare()" id="compare">Сравнить</button></div></footer>
-<dialog id="sheet"></dialog><script src="app.js"></script></html>
+<footer><div class="line"><button onclick="filters()" id="filter">Фильтры</button><button onclick="compare()" id="compare">Сравнить</button><button id="build" onclick="portfolio()">Собрать портфель</button></div></footer>
+<dialog id="sheet"></dialog><script defer src="app.js"></script><script defer src="portfolio.js"></script></html>

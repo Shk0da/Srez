@@ -6,3 +6,18 @@
 @media(max-width:750px){dialog{margin:auto 0 0;border-radius:20px 20px 0 0;padding-inline:12px}main{padding-inline:10px}.row{grid-template-columns:36px minmax(76px,1.45fr) repeat(var(--cols),minmax(0,1fr));padding-right:5px}.row button{font-size:13px;padding:2px}.head button{font-size:12px}.row button:first-child{font-size:16px}.line{gap:5px}button,select,input{padding-inline:8px}#chips button{flex:auto}#chips button:nth-child(n+5):not(.on){display:none}.hero{padding:8px 12px 12px}table{font-size:12px}.score{padding:2px}.pair{font-size:13px}#year{max-width:45%}}
 select{height:44px;padding-block:0;line-height:normal} .row .name small{font-size:11px} .row button:first-child{min-width:34px} @media(max-width:350px){.row button{font-size:12px}.row{grid-template-columns:32px minmax(64px,1.3fr) repeat(var(--cols),minmax(0,1fr))}}
 select{appearance:none;line-height:42px;padding-right:24px;background-image:linear-gradient(45deg,transparent 50%,var(--accent) 50%),linear-gradient(135deg,var(--accent) 50%,transparent 50%);background-size:5px 5px;background-repeat:no-repeat;background-position:calc(100% - 14px) 50%,calc(100% - 9px) 50%}
+.check{justify-content:center;cursor:pointer;min-width:36px;font-size:14px}.check input,input[type=range]{accent-color:#07806a;cursor:pointer}.check input{flex-shrink:0;margin:3px}
+#selection{margin-bottom:5px;color:var(--muted)}
+#selection button{background:none;border:0;color:var(--accent)}
+#build{font-size:15px;min-height:48px}
+.segments{display:flex;padding:4px;gap:4px;background:var(--bg);border-radius:16px;margin:12px 0}
+.segments button{flex:1;background:none;border:0}.segments .on{background:var(--tint)}
+.weight{display:flex;align-items:center;gap:5px;font-size:14px;border-bottom:1px solid var(--line);min-height:58px}.weight b{width:60px}.weight input[type=range]{flex:1;padding:0;width:0}.weight input[type=number]{width:78px;padding:4px;text-align:right}.weight button{border:0;font-size:20px;padding:0;width:36px}
+#principal{width:50%}button:disabled{opacity:.55;cursor:not-allowed}
+.performance{font:11px system-ui;fill:var(--muted);max-height:300px}
+.yearlog{border-bottom:1px solid var(--line);padding-bottom:6px}
+.yearlog summary,.trade{display:grid;grid-template-columns:22% 43% 35%;align-items:center;font-size:14px;cursor:pointer}.yearlog summary:before{content:none}.yearlog summary span:first-child:before{content:"＋ ";color:var(--accent)}.yearlog[open] summary span:first-child:before{content:"− "}.yearlog summary :last-child,.trade :last-child{text-align:right}
+.trade{padding:10px 0;font-size:13px;border-bottom:1px solid var(--line);overflow-wrap:anywhere;cursor:auto}.trade b{font-size:12px}
+.alts{table-layout:auto;font-size:13px}.alts td,.alts th{padding:9px 3px}
+#sheet .hero h2{font-size:28px;margin:6px 0 12px}
+@media(max-width:600px){footer .line{padding-inline:7px;gap:4px}footer button,#build{font-size:12px;padding:4px;min-height:48px}footer button:last-child{flex:1.35}.yearlog summary{font-size:13px}.trade,.alts,.trade small{font-size:11px}.weight input[type=number]{width:67px}#sheet .hero{font-size:14px}#sheet .hero small{font-size:12px}}

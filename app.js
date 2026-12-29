@@ -39,7 +39,7 @@ const strategies=()=>[...presets,...s.saved];
 function choose(i){[s.name,s.rules]=strategies()[i];s.only=false;s.sector='Все отрасли';$('query').value='';$('sector').value=s.sector;closeSheet();render()}
 function flip(k){s[k]=!s[k];render()}
 function order(k){s.dir=s.sort===k?-s.dir:['pe','pb','lev'].includes(k)?1:-1;s.sort=k;closeSheet();render()}
-function pick(c){if(selected.includes(c))selected=selected.filter(v=>v!==c);else if(selected.length<4)selected.push(c);else return alert('Можно сравнить до четырёх бумаг');render()}
+function pick(c){if(selected.includes(c))selected=selected.filter(v=>v!==c);else selected.push(c);render()}
 function star(c){s.fav=s.fav.includes(c)?s.fav.filter(v=>v!==c):[...s.fav,c];render();if($('sheet').open)detail(c)}
 function render(){
  if(!db)return;save();
@@ -56,9 +56,10 @@ function render(){
  $('mode').textContent=s.cards?'☷ Таблица':'▦ Карточки';$('star').textContent=s.only?'★':'☆';$('sort').textContent=label[s.sort]+(s.dir>0?' ↑':' ↓');
  $('filter').textContent='Фильтры · '+Object.keys(s.rules).length;$('compare').textContent='Сравнить · '+selected.length;
  $('rows').className=s.cards?'cards':'';
+ selectionBar();
  const header='<div class="row head"><span></span><span>Акция</span>'+cols.map(k=>btn(label[k]+(s.sort===k?(s.dir>0?' ↑':' ↓'):''),`order('${k}')`)).join('')+'</div>';
  $('rows').innerHTML=(items.length?(s.cards?'':header)+items.map(r=>{
- const c=r.code,sel=btn(selected.includes(c)?'☑':'□',`pick('${c}')`,selected.includes(c)),fn=`detail('${c}')`,title=`<button class="name" onclick="${fn}">${s.fav.includes(c)?'★ ':''}${c}<small>${esc(r.name)}</small></button>`;
+ const c=r.code,sel=`<label class="check"><input type="checkbox" aria-label="Выбрать ${c}" onchange="pick('${c}')" ${selected.includes(c)?'checked':''}></label>`,fn=`detail('${c}')`,title=`<button class="name" onclick="${fn}">${s.fav.includes(c)?'★ ':''}${c}<small>${esc(r.name)}</small></button>`;
  if(s.cards)return `<article><div class="line">${sel}${title}${btn(s.fav.includes(c)?'★':'☆',`star('${c}')`)}</div><div class="stat">${s.cols.map(k=>`<div><small>${label[k]}</small><b>${fmt(r[k])}</b></div>`).join('')}</div><details><summary>Почему в выборке?</summary>${explain(r)}</details></article>`;
  return `<div class="row">${sel}${title}${cols.map(k=>btn(k==='G'&&ok(r.G)?`<span class="score">${fmt(r.G)}</span>`:fmt(r[k]),fn)).join('')}</div>`}).join(''):'<article>Нет совпадений. Проверьте период и условия. Пропуски не считаются нулями.<br>'+btn('Сбросить','choose(0)')+'</article>');
 }
@@ -94,7 +95,7 @@ function detail(c){
  chart()
 }
 function compare(){
- if(selected.length<2)return modal('Сравнение','<p>Отметьте квадратом слева от тикера от двух до четырёх бумаг.</p>');
+ if(selected.length>4)return modal('Сравнение','<p>Для сравнения выберите до четырёх бумаг. Для портфеля такого ограничения нет.</p>'+btn('Собрать портфель','portfolio()'));if(selected.length<2)return modal('Сравнение','<p>Отметьте квадратом слева от тикера от двух до четырёх бумаг.</p>');
  focus=[...selected];metric='roe';period=5;modal('Сравнение','<div id="chart"></div>'+btn('Снять отметки','selected=[];closeSheet();render()'));chart()
 }
 function chart(){

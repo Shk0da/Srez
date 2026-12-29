@@ -37,6 +37,7 @@ def run(t,g):
  div={}
  try:
   for row in get('divs',t).xpath('//tr'):
+   if 'cancel' in row.get('class',''):continue
    a=cells(row)
    if len(a)<5 or a[0] not in (t,t+'P') or not re.fullmatch(r'\d\d\.\d\d\.20\d\d',a[2]) or '₽' not in a[4]:continue
    y=a[2][-4:]
