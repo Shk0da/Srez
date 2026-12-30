@@ -1,0 +1,36 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Топ-3 · Срез</title>
+<link rel="icon" href="logo.svg"><link rel="stylesheet" href="style.css">
+<style>
+a{color:var(--accent)}header a{color:white;text-decoration:none}main{max-width:980px;padding-bottom:50px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+article{padding:16px;margin:0}input,select{width:100%;margin:4px 0}label{display:block;font-size:14px}input[type=checkbox]{width:19px;min-height:19px;vertical-align:middle}
+#budget{display:flex;gap:14px;flex-wrap:wrap;align-items:end}#budget label{flex:1;min-width:155px}#budget label:nth-child(2){flex:1.6}
+#strip{display:flex;height:12px;border-radius:8px;overflow:hidden;background:#ffffff38;margin:16px 0}
+#strip span{height:100%}.hero{padding:20px}.hero b{font-size:21px}
+p{margin:8px 0}.num{font-size:22px;font-weight:650}summary{cursor:pointer;padding:12px 0}
+#ranking details{border-bottom:1px solid var(--line)}#ranking summary{display:grid;gap:8px;grid-template-columns:26px 1fr 66px 72px;align-items:center}
+#ranking summary span:last-child{text-align:right}#ranking summary b{color:var(--accent)}
+#ranking summary small{display:block}#ranking details p{padding:0 6px 12px}
+#positions{display:grid;grid-template-columns:repeat(auto-fit,minmax(116px,1fr));gap:8px}
+#positions input{max-width:145px}.badge{display:inline-block;padding:3px 8px;border-radius:8px;background:var(--tint);color:var(--accent);font-weight:600}
+#summary{margin-bottom:14px}.line{flex-wrap:wrap}.muted{display:block}.price{display:flex;gap:8px}.price label{flex:1}
+@media(max-width:730px){.grid3{grid-template-columns:1fr}#ranking summary{font-size:14px}#ranking summary small{font-size:12px}.num{font-size:19px}}
+</style>
+<header><div class="line"><strong><img src="logo.svg" width="32" alt=""> Срез</strong><a href="./">← К скринеру</a></div></header>
+<main><h1>Портфель топ-3</h1><p id="status">Загружаем рейтинг…</p>
+<div id="body" hidden>
+<div id="budget"><label>Месяц портфеля<select id="period"></select></label><label>Весь капитал, ₽<input type="number" id="amount" value="2000000" min="1" step="any"></label><label>Комиссия за сторону, %<input id="fee" type="number" min="0" max="10" value="0.05" step="0.01"></label></div>
+<section class="hero"><div id="summary"></div><small id="signal"></small></section>
+<small>Максимальная доля одной бумаги — 44,44%. В тройке по одной компании из каждой выбранной группы.</small><div class="line"><h2>Целевые доли</h2><button id="refreshPrices">Обновить цены ↻</button></div>
+<p class="muted" id="source"></p><div id="cards" class="grid3"></div>
+<p id="access"><label><input id="skip" type="checkbox"> Не могу купить NKHP — оставить долю в резерве</label><br><small>Проверьте доступ к НКХП у брокера.</small></p>
+<article><details><summary>Мои позиции · введите количество акций</summary><p class="muted">Укажите капитал вместе со стоимостью бумаг. Для остальных бумаг модели целевая доля равна нулю. Значения сохраняются только в этом браузере.</p><div id="positions"></div><button id="clear">Очистить позиции</button></details>
+<div id="trades"></div></article>
+<h2>Рейтинг акций</h2><article><input type="search" id="find" placeholder="Компания или тикер" aria-label="Поиск по рейтингу">
+<small>Место · компания · балл из 100 · E/P. Нажмите строку для разбора.</small><div id="ranking"></div></article>
+<details><summary>Как устроена модель и откуда данные</summary>
+<p>Балл — сумма процентильных рангов. 40% за прибыль / капитал, 30% за низкий чистый долг / капитал, 20% за свободный денежный поток / капитализацию, 10% за дивидендную доходность за 12 месяцев. При совпадениях берём средний ранг. У банков долг и денежный поток нейтральны, как и пропуски FCF.</p>
+<p>E — полусумма последней годовой прибыли и медианы до трёх прибылей. Минимум два прибыльных года. Чистый долг вне банков не выше 1,5 капитала. Из пяти групп берём трёх лидеров разных групп. Доли 4/9, 3/9 и 2/9. Не прошедшие порог места не замещаются. Если ставка выросла за три месяца, весь капитал остаётся в резерве.</p>
+<p>Цена для сигнала отстаёт на два месяца, динамика ставки сравнивает месяцы −3 и −6. Годовые отчёты обновляются в февральском портфеле. Использована историческая выборка скринера, не вся биржа. Ввод цены меняет число лотов, рейтинг фиксирован на месяц. Расчёт с округлением вниз и запасом под комиссию. Резерв — свободные деньги, в тесте использован индекс RUONIA.</p>
+<p>Источники — <a href="https://smart-lab.ru/q/shares/">Smart-Lab</a>, okama, <a href="https://www.cbr.ru/hd_base/KeyRate/">Банк России</a> и MOEX ISS. Котировки могут запаздывать. Расчёт исследовательский, сделки не отправляются.</p></details>
+</div></main><script src="monthly.js"></script><script src="rebalance.js"></script></html>

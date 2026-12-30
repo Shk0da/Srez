@@ -1,12 +1,13 @@
 'use strict';
 const $=id=>document.getElementById(id), ok=Number.isFinite, esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const fmt=x=>ok(x)?x.toLocaleString('ru-RU',{maximumFractionDigits:Math.abs(x)<0.1?5:2}):'н/д';
-const label={G:'Грэм ×',price:'Цена ₽',pe:'P/E',pb:'P/B',roe:'ROE %',yield:'Див. %',lev:'ND/EBITDA',ps:'P/S',ev:'EV/EBITDA',roa:'ROA %',margin:'Маржа %',de:'D/E',fy:'FCF Yield %',payout:'Payout %',roic:'ROIC≈ %',growth:'Рост выплат, лет',paid:'Выплаты, лет',profit:'Прибыль, лет',flow:'FCF > 0, лет',ytd:'Див. YTD ₽',dps:'Див. ₽',revenue:'Выручка',net_income:'Прибыль',market_cap:'Капитализация',net_assets:'Капитал',assets:'Активы',debt:'Долг',net_debt:'Чистый долг',ebitda:'EBITDA',fcf:'FCF',capex:'CAPEX',net_intertest_margin:'NIM %',cost_of_risk_ratio:'Риск %',total_capital_adequacy_ratio:'Достаточность %',investment_portfolio:'Инвестпортфель',premiums_non_life:'Премии не-жизнь'};
+let monthScores={};
+const label={quality:'Балл Т3',G:'Грэм ×',price:'Цена ₽',pe:'P/E',pb:'P/B',roe:'ROE %',yield:'Див. %',lev:'ND/EBITDA',ps:'P/S',ev:'EV/EBITDA',roa:'ROA %',margin:'Маржа %',de:'D/E',fy:'FCF Yield %',payout:'Payout %',roic:'ROIC≈ %',growth:'Рост выплат, лет',paid:'Выплаты, лет',profit:'Прибыль, лет',flow:'FCF > 0, лет',ytd:'Див. YTD ₽',dps:'Див. ₽',revenue:'Выручка',net_income:'Прибыль',market_cap:'Капитализация',net_assets:'Капитал',assets:'Активы',debt:'Долг',net_debt:'Чистый долг',ebitda:'EBITDA',fcf:'FCF',capex:'CAPEX',net_intertest_margin:'NIM %',cost_of_risk_ratio:'Риск %',total_capital_adequacy_ratio:'Достаточность %',investment_portfolio:'Инвестпортфель',premiums_non_life:'Премии не-жизнь'};
 for(let n of [3,5,10])for(let k of ['revenue','net_income'])label[k+n]=label[k]+' CAGR '+n+' г. %';
 const presets=[
  ['Все',{}],['Недооценённые',{pe:[0,8,'>'],pb:[0,1.5,'>'],roe:[12]}],['Дешевле капитала',{pb:[0,1,'><']}],['Дивидендные аристократы',{growth:[5]}],['Качественный бизнес',{roe:[20],profit:[5]}],['Низкий долг',{lev:[null,1,'<']}],['Растущие',{revenue3:[15],net_income3:[15]}],['Денежные генераторы',{fy:[10],flow:[3]}],['Стабильные дивиденды',{paid:[10]}]];
 let db,items=[],selected=[],quote={},status='Проверяем доступность котировок…',busy=false,focus=[],metric='roe',period=5,source='',draft={},back=null;
-let s={year:'LTM',rules:{},name:'Все',saved:[],fav:[],sector:'Все отрасли',only:false,sort:'G',dir:-1,cols:['G','pe','pb','roe','price','lev','yield'],cards:false,dark:matchMedia('(prefers-color-scheme:dark)').matches};
+let s={year:'LTM',rules:{},name:'Все',saved:[],fav:[],sector:'Все отрасли',only:false,sort:'quality',dir:-1,cols:['quality','G','pe','pb','roe','price','lev','yield'],cards:false,dark:matchMedia('(prefers-color-scheme:dark)').matches};
 try{Object.assign(s,JSON.parse(localStorage.srez||'{}'))}catch{}
 const save=()=>{try{localStorage.srez=JSON.stringify(s)}catch{}};
 function toggle(){s.dark=!s.dark;document.documentElement.classList.toggle('dark',s.dark);save()}
@@ -30,7 +31,7 @@ function calc(code,y=s.year){
  const avg=(k)=>prev[k]>0&&r[k]>0?(r[k]+prev[k])/2:NaN;
  for(const k of ['revenue','net_income'])for(const i of [3,5,10]){
  const last=facts(t,end)[k],first=facts(t,end-i)[k];r[k+i]=first>0&&last>0?100*((last/first)**(1/i)-1):NaN}
- return {...r,t,code,name:name+(t!==code?' ап':''),sector,price:q?.p,time:q?.time,fresh,pe,pb,G:Math.sqrt(22.5/(pe*pb)),ps:div(m,v),lev:div(z,eb),ev:div(m+z,eb),roe:e>0?(live?r.roe:100*div(n,avg('net_assets'))):NaN,roa:live?r.roa:100*div(n,avg('assets')),margin:100*div(n,v),de:div(r.debt,e),fy:100*div(r.fcf,m),payout:100*div(r.dividend_payout,n),yield:100*div(r.dividend_payout,m),roic:100*div(r.operating_income*(end>=2025?.75:.8),e+z),ytd:live?d[new Date().getFullYear()]:NaN,dps:d[end],growth:streak(i=>d[i]>d[i-1]&&d[i-1]>0),paid:streak(i=>d[i]>0),profit:streak(i=>facts(t,i).net_income>0),flow:streak(i=>facts(t,i).fcf>0)}
+ return {...r,t,code,quality:live?monthScores[code]:undefined,name:name+(t!==code?' ап':''),sector,price:q?.p,time:q?.time,fresh,pe,pb,G:Math.sqrt(22.5/(pe*pb)),ps:div(m,v),lev:div(z,eb),ev:div(m+z,eb),roe:e>0?(live?r.roe:100*div(n,avg('net_assets'))):NaN,roa:live?r.roa:100*div(n,avg('assets')),margin:100*div(n,v),de:div(r.debt,e),fy:100*div(r.fcf,m),payout:100*div(r.dividend_payout,n),yield:100*div(r.dividend_payout,m),roic:100*div(r.operating_income*(end>=2025?.75:.8),e+z),ytd:live?d[new Date().getFullYear()]:NaN,dps:d[end],growth:streak(i=>d[i]>d[i-1]&&d[i-1]>0),paid:streak(i=>d[i]>0),profit:streak(i=>facts(t,i).net_income>0),flow:streak(i=>facts(t,i).fcf>0)}
 }
 function matches(r,o){return Object.entries(o).every(([k,[a,b,c='']])=>ok(r[k])&&(a==null||(c.includes('>')?r[k]>a:r[k]>=a))&&(b==null||(c.includes('<')?r[k]<b:r[k]<=b)))}
 const btn=(txt,fn,on='')=>`<button class="${on?'on':''}" onclick="${fn}">${txt}</button>`;
@@ -47,7 +48,7 @@ function render(){
  let all=Object.entries(db.items).flatMap(([t,v])=>[t,...Object.keys(v[3]).filter(c=>c!==t)]).map(c=>calc(c));
  let list=all.filter(r=>(s.sector==='Все отрасли'||r.sector===s.sector)&&(!s.only||s.fav.includes(r.code))&&(r.name+' '+r.code).toLowerCase().includes($('query').value.trim().toLowerCase()));
  items=list.filter(r=>matches(r,s.rules)).sort((a,b)=>{let x=a[s.sort],y=b[s.sort];return ok(x)&&ok(y)?s.dir*(x-y):Number(ok(y))-Number(ok(x))});
- let cols=s.cols.slice(0,narrow?3:8);
+ let cols=s.cols.filter(k=>live||k!=='quality').slice(0,narrow?3:8);if(!cols.length)cols=['G'];
  document.documentElement.style.setProperty('--cols',cols.length);
  $('feed').textContent=live?status:'Годовая МСФО · '+s.year;
  $('fresh').textContent=(live?'Последние 12 мес. · ':'Капитализация за выбранный год · ')+'Сводка '+db.checked+' · '+source+(Date.now()-Date.parse(db.checked)>7*864e5?' · устарела':'');
@@ -60,7 +61,7 @@ function render(){
  $('rows').innerHTML=(items.length?(s.cards?'':header)+items.map(r=>{
  const c=r.code,sel=`<label class="check"><input type="checkbox" aria-label="Выбрать ${c}" onchange="pick('${c}')" ${selected.includes(c)?'checked':''}></label>`,fn=`detail('${c}')`,title=`<button class="name" onclick="${fn}">${s.fav.includes(c)?'★ ':''}${c}<small>${esc(r.name)}</small></button>`;
  if(s.cards)return `<article><div class="line">${sel}${title}${btn(s.fav.includes(c)?'★':'☆',`star('${c}')`)}</div><div class="stat">${s.cols.map(k=>`<div><small>${label[k]}</small><b>${fmt(r[k])}</b></div>`).join('')}</div><details><summary>Почему в выборке?</summary>${explain(r)}</details></article>`;
- return `<div class="row">${sel}${title}${cols.map(k=>btn(k==='G'&&ok(r.G)?`<span class="score">${fmt(r.G)}</span>`:fmt(r[k]),fn)).join('')}</div>`}).join(''):'<article>Нет совпадений. Проверьте период и условия. Пропуски не считаются нулями.<br>'+btn('Сбросить всё',"s.only=false;s.sector='Все отрасли';$('sector').value=s.sector;$('query').value='';choose(0)")+'</article>');
+ return `<div class="row">${sel}${title}${cols.map(k=>btn(['G','quality'].includes(k)&&ok(r[k])?`<span class="score">${fmt(r[k])}</span>`:fmt(r[k]),fn)).join('')}</div>`}).join(''):'<article>Нет совпадений. Проверьте период и условия. Пропуски не считаются нулями.<br>'+btn('Сбросить всё',"s.only=false;s.sector='Все отрасли';$('sector').value=s.sector;$('query').value='';choose(0)")+'</article>');
 }
 function explain(r){return Object.entries(s.rules).map(([k,[a,b,c='']])=>`<p>${label[k]} · ${fmt(r[k])} ✓ <br><small>${a==null?'':(c.includes('>')?'&gt; ':'≥ ')+fmt(a)} ${b==null?'':(c.includes('<')?'&lt; ':'≤ ')+fmt(b)}</small></p>`).join('')||'Без числовых ограничений'}
 function modal(title,body){let el=$('sheet');el.innerHTML=`<div class="line top"><h2>${title}</h2>${btn('✕','closeSheet()')}</div>`+body;if(!el.open){history.pushState({sheet:true},'');el.showModal()}el.scrollTop=0}
@@ -108,7 +109,7 @@ function chart(){
  lines.forEach((a,j)=>a.forEach((v,i)=>{if(ok(v)){
  if(ok(a[i-1]))svg+=`<path stroke="${palette[j]}" stroke-width="2.5" d="M${x(i-1)} ${y(a[i-1])}L${x(i)} ${y(v)}"/>`;
  svg+=`<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="${palette[j]}"><title>${focus[j]} · ${years[i]} · ${fmt(v)}</title></circle>`}}));
- $('chart').innerHTML=`<div class="line"><select id="measure" onchange="metric=this.value;chart()">${Object.keys(label).filter(k=>k!=='price'&&k!=='ytd').map(k=>option(k,label[k],metric)).join('')}</select>${btn('⛶',"$('sheet').classList.toggle('wide')")}</div><div class="wrap">${[3,5,10].map(n=>btn(n+' г.','period='+n+';chart()',period===n)).join('')}${btn('Дивиденды',"metric='dps';chart()",metric==='dps')}</div><small>${metric==='dps'?'₽ на акцию · год отсечки · текущий год неполный':'Годовые значения · суммы в млрд ₽'}</small>${values.length?svg+'</svg>':'<p>Нет данных за период</p>'}<table><tr><th>Год</th>${focus.map((c,j)=>`<th><span style="color:${palette[j]}">●</span> ${c}</th>`).join('')}</tr>${years.map((yr,i)=>`<tr><td>${yr}</td>${lines.map(a=>`<td>${fmt(a[i])}</td>`).join('')}</tr>`).reverse().join('')}</table>`
+ $('chart').innerHTML=`<div class="line"><select id="measure" onchange="metric=this.value;chart()">${Object.keys(label).filter(k=>k!=='price'&&k!=='ytd'&&k!=='quality').map(k=>option(k,label[k],metric)).join('')}</select>${btn('⛶',"$('sheet').classList.toggle('wide')")}</div><div class="wrap">${[3,5,10].map(n=>btn(n+' г.','period='+n+';chart()',period===n)).join('')}${btn('Дивиденды',"metric='dps';chart()",metric==='dps')}</div><small>${metric==='dps'?'₽ на акцию · год отсечки · текущий год неполный':'Годовые значения · суммы в млрд ₽'}</small>${values.length?svg+'</svg>':'<p>Нет данных за период</p>'}<table><tr><th>Год</th>${focus.map((c,j)=>`<th><span style="color:${palette[j]}">●</span> ${c}</th>`).join('')}</tr>${years.map((yr,i)=>`<tr><td>${yr}</td>${lines.map(a=>`<td>${fmt(a[i])}</td>`).join('')}</tr>`).reverse().join('')}</table>`
 }
 const localData=new URL('./data/',location.href).href;
 const origins=location.hostname==='shk0da.github.io'
@@ -198,9 +199,20 @@ async function refresh(){
  }finally{syncing=false}
 }
 $('query').oninput=render;$('mode').onclick=()=>flip('cards');$('star').onclick=()=>flip('only');
-$('year').onchange=e=>{s.year=e.target.value;render();quotes()};$('sector').onchange=e=>{s.sector=e.target.value;render()};
+$('year').onchange=e=>{s.year=e.target.value;if(s.year!=='LTM'&&s.sort==='quality')s.sort='G';render();quotes()};$('sector').onchange=e=>{s.sector=e.target.value;render()};
 addEventListener('resize',render);document.addEventListener('visibilitychange',()=>{if(!document.hidden)quotes()});
 snapshot(null).then(()=>{source='кеш';init()}).catch(()=>{}).finally(refresh);
 setInterval(quotes,location.search.includes('broker')&&['localhost','127.0.0.1'].includes(location.hostname)?5000:60000);
 setInterval(()=>{if(!document.hidden)refresh()},1800000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+
+Monthly.load().then(data=>{
+ const m=Monthly.month(),p=data.periods[m];
+ if(!p){$('monthStatus').textContent='Нет свежего сигнала · архив';return}
+ const rows=Monthly.rank(p);
+ monthScores=Object.fromEntries(rows.map(x=>[x.k,x.score]));
+ $('monthStatus').textContent=m+' · '+(rows.filter(x=>x.weight).map(x=>x.k).join(' · ')||'Резерв');
+ if(!s.cols.includes('quality')&&!s.seenQuality){s.cols=['quality',...s.cols].slice(0,8)}
+ s.seenQuality=true;
+ if(db)render();
+}).catch(()=>{$('monthStatus').textContent='Рейтинг временно недоступен'});

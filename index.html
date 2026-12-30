@@ -1,6 +1,7 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#103639"><title>Срез · Акции России</title><link rel="manifest" href="app.webmanifest"><link rel="icon" href="logo.svg"><link rel="stylesheet" href="style.css">
 <header><div class="line"><strong><img src="logo.svg" width="34" alt=""> Срез</strong><button onclick="about()">Методика</button><button onclick="toggle()" aria-label="Тема">◐</button></div></header>
 <main><div class="line"><h1>Акции России</h1><select id="year" aria-label="Период"></select></div>
+<a href="rebalance.html" style="display:flex;justify-content:space-between;align-items:center;gap:6px;border-radius:14px;background:var(--tint);color:var(--accent);text-decoration:none;padding:12px 14px;margin:6px 0 12px"><span><b>Рейтинг и портфель топ-3</b><br><small id="monthStatus">Ежемесячная ребалансировка</small></span><b aria-hidden="true">→</b></a>
 <section class="hero"><div class="line"><b id="feed">Загрузка отчётности…</b><button onclick="refresh()" aria-label="Обновить">↻</button></div><small id="fresh"></small></section>
 <div class="line"><input id="query" type="search" placeholder="Компания или тикер" aria-label="Поиск"><button id="star" aria-label="Избранное">☆</button><button onclick="columns()">Настройки</button></div>
 <div class="line" style="margin-top:10px"><select id="sector" aria-label="Сектор"></select><button id="mode"></button></div>
@@ -8,4 +9,4 @@
 <div class="line" id="selection"></div><div id="rows">Загружаем данные…</div>
 <p class="muted">Источник финансовых данных — <a href="https://smart-lab.ru/q/">Smart-Lab</a>. Значения округлены. Не является инвестиционной рекомендацией.</p></main>
 <footer><div class="line"><button onclick="compare()" id="compare">Сравнить</button><button id="build" onclick="portfolio()">Собрать портфель</button></div></footer>
-<dialog id="sheet"></dialog><script defer src="app.js"></script><script defer src="portfolio.js"></script></html>
+<dialog id="sheet"></dialog><script defer src="monthly.js"></script><script defer src="app.js"></script><script defer src="portfolio.js"></script></html>

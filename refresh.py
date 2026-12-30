@@ -66,3 +66,10 @@ file.write_text(json.dumps(dict(keys=keys,items=out,checked=date.today().isoform
 
 from pack import build
 build()
+
+# A provider outage should not block publishing other financial updates.
+try:
+    import monthly
+    monthly.update()
+except Exception as error:
+    print('::warning::Monthly snapshot not updated:', error)

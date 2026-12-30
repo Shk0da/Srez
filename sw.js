@@ -1,5 +1,5 @@
-const nameCache='srez-annual-v2';
-self.oninstall=e=>e.waitUntil(caches.open(nameCache).then(c=>c.addAll(['./','./index.html','./style.css','./logo.svg','./app.js','./portfolio.js','./app.webmanifest'])).then(()=>self.skipWaiting()));
+const nameCache='srez-top3-v3';
+self.oninstall=e=>e.waitUntil(caches.open(nameCache).then(c=>c.addAll(['./','./index.html','./style.css','./logo.svg','./app.js','./monthly.js','./rebalance.js','./rebalance.html','./portfolio.js','./app.webmanifest'])).then(()=>self.skipWaiting()));
 self.onactivate=e=>e.waitUntil(self.clients.claim());
 self.onfetch=e=>{
  let u=new URL(e.request.url);
